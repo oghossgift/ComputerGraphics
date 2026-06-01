@@ -1,113 +1,84 @@
-#include<iostream>
-#include<cmath> // Required for sqrt()
-#include<glad/glad.h>
-#include<GLFW/glfw3.h>
+#include "..\\..\\GL\\SDLbin\\SDL3-3.4.2\\include\\SDL3\\SDL.h"
+#include <SDL3/SDL_main.h>
+#include <SDL3_image/SDL_image.h>
+#include <iostream>
 
-// Vertex Shader source code
-const char* vertexShaderSource = "#version 330 core\n"
-"layout (location = 0) in vec3 aPos;\n"
-"void main()\n"
-"{\n"
-"   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
-"}\0";
+int main(int argc, char* argv[]) {
+    SDL_Init(SDL_INIT_VIDEO);
 
-// Fragment Shader source code (Updated to GREEN)
-const char* fragmentShaderSource = "#version 330 core\n"
-"out vec4 FragColor;\n"
-"void main()\n"
-"{\n"
-"   FragColor = vec4(0.0f, 1.0f, 0.0f, 1.0f);\n" // RGBA: Green is 1.0f
-"}\n\0";
+    SDL_Window* window = SDL_CreateWindow("Gallery Wall", 1000, 650, 0);
+    SDL_Renderer* renderer = SDL_CreateRenderer(window, NULL);
 
-int main()
-{
-	// Initialize GLFW
-	glfwInit();
+    // Load wall background
+    SDL_Surface* wallSurface = IMG_Load("C:/Users/oghos/OneDrive/Desktop/Gift/wall2.jpg");
+    SDL_Texture* wallTexture = SDL_CreateTextureFromSurface(renderer, wallSurface);
+    SDL_DestroySurface(wallSurface);
 
-	// Configure OpenGL versions
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    // Load the three scene images
+    SDL_Surface* surface1 = IMG_Load("C:/Users/oghos/OneDrive/Pictures/Screenshots/hexagon.png");
+    SDL_Texture* scene1 = SDL_CreateTextureFromSurface(renderer, surface1);
+    SDL_DestroySurface(surface1);
 
-	// Create Window
-	GLFWwindow* window = glfwCreateWindow(800, 800, "Green Triangle", NULL, NULL);
-	if (window == NULL)
-	{
-		std::cout << "Failed to create GLFW window" << std::endl;
-		glfwTerminate();
-		return -1;
-	}
-	glfwMakeContextCurrent(window);
+    SDL_Surface* surface2 = IMG_Load("C:/Users/oghos/Downloads/scene2.png");
+    SDL_Texture* scene2 = SDL_CreateTextureFromSurface(renderer, surface2);
+    SDL_DestroySurface(surface2);
 
-	// Load GLAD
-	gladLoadGL();
-	glViewport(0, 0, 800, 800);
+    SDL_Surface* surface3 = IMG_Load("C:/Users/oghos/Downloads/Beach Render 2.png");
+    SDL_Texture* scene3 = SDL_CreateTextureFromSurface(renderer, surface3);
+    SDL_DestroySurface(surface3);
 
-	// Create and Compile Vertex Shader
-	GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-	glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-	glCompileShader(vertexShader);
+    // Frame border thickness
+    float border = 12.0f;
 
-	// Create and Compile Fragment Shader
-	GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-	glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-	glCompileShader(fragmentShader);
+    // Frame positions - all sitting nicely inside the wall
+    // Top row: two frames side by side
+    SDL_FRect frame1 = { 60.0f,  60.0f,  380.0f, 260.0f };
+    SDL_FRect frame2 = { 520.0f, 60.0f,  420.0f, 260.0f };
+    // Bottom row: one frame centered
+    SDL_FRect frame3 = { 280.0f, 360.0f, 380.0f, 240.0f };
 
-	// Create Shader Program and link
-	GLuint shaderProgram = glCreateProgram();
-	glAttachShader(shaderProgram, vertexShader);
-	glAttachShader(shaderProgram, fragmentShader);
-	glLinkProgram(shaderProgram);
+    // Scene rects (inset by border thickness to sit inside the frame)
+    SDL_FRect scene1Rect = { frame1.x + border, frame1.y + border, frame1.w - border * 2, frame1.h - border * 2 };
+    SDL_FRect scene2Rect = { frame2.x + border, frame2.y + border, frame2.w - border * 2, frame2.h - border * 2 };
+    SDL_FRect scene3Rect = { frame3.x + border, frame3.y + border, frame3.w - border * 2, frame3.h - border * 2 };
 
-	// Clean up shaders as they are now linked into the program
-	glDeleteShader(vertexShader);
-	glDeleteShader(fragmentShader);
+    bool running = true;
+    SDL_Event e;
 
-	// Vertices for an equilateral triangle
-	GLfloat vertices[] =
-	{
-		-0.5f, -0.5f * float(sqrt(3)) / 3, 0.0f,
-		 0.5f, -0.5f * float(sqrt(3)) / 3, 0.0f,
-		 0.0f,  0.5f * float(sqrt(3)) * 2 / 3, 0.0f
-	};
+    while (running) {
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_QUIT)
+                running = false;
+        }
 
-	// Buffer setup (VAO and VBO)
-	GLuint VAO, VBO;
-	glGenVertexArrays(1, &VAO);
-	glGenBuffers(1, &VBO);
+        // 1. Draw wall background stretched to fill whole window
+        SDL_RenderTexture(renderer, wallTexture, NULL, NULL);
 
-	glBindVertexArray(VAO);
-	glBindBuffer(GL_ARRAY_BUFFER, VBO);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+        // 2. Draw frame 1 (gold border, then scene inside)
+        SDL_SetRenderDrawColor(renderer, 180, 140, 30, 255);
+        SDL_RenderFillRect(renderer, &frame1);
+        SDL_RenderTexture(renderer, scene1, NULL, &scene1Rect);
 
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-	glEnableVertexAttribArray(0);
+        // 3. Draw frame 2
+        SDL_SetRenderDrawColor(renderer, 180, 140, 30, 255);
+        SDL_RenderFillRect(renderer, &frame2);
+        SDL_RenderTexture(renderer, scene2, NULL, &scene2Rect);
 
-	// Unbind to prevent accidental modification
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
-	glBindVertexArray(0);
+        // 4. Draw frame 3
+        SDL_SetRenderDrawColor(renderer, 180, 140, 30, 255);
+        SDL_RenderFillRect(renderer, &frame3);
+        SDL_RenderTexture(renderer, scene3, NULL, &scene3Rect);
 
-	// Main Render Loop
-	while (!glfwWindowShouldClose(window))
-	{
-		// Background Color (Dark Grey)
-		glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT);
+        // 5. Present to screen
+        SDL_RenderPresent(renderer);
+    }
 
-		// Use the shader and draw
-		glUseProgram(shaderProgram);
-		glBindVertexArray(VAO);
-		glDrawArrays(GL_TRIANGLES, 0, 3);
-
-		glfwSwapBuffers(window);
-		glfwPollEvents();
-	}
-
-	// Cleanup
-	glDeleteVertexArrays(1, &VAO);
-	glDeleteBuffers(1, &VBO);
-	glDeleteProgram(shaderProgram);
-	glfwDestroyWindow(window);
-	glfwTerminate();
-	return 0;
+    SDL_DestroyTexture(scene1);
+    SDL_DestroyTexture(scene2);
+    SDL_DestroyTexture(scene3);
+    SDL_DestroyTexture(wallTexture);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
 }
